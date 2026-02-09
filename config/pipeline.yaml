@@ -1,0 +1,71 @@
+# Vespa CI/CD Build Pipeline Configuration
+#
+# This file controls the behavior of each pipeline stage.
+# Override values with environment variables or a local config file.
+
+pipeline:
+  name: "vespa-ci-cd-build"
+  description: "Complete Vespa build pipeline from source to signed artifacts"
+
+version:
+  # Default version; typically overridden by VESPA_VERSION env var
+  default: "8.0.0"
+  snapshot_suffix: "-SNAPSHOT"
+
+java:
+  maven_wrapper_version: "3.9.12"
+  maven_target: "install"
+  # Number of threads for parallel Maven builds
+  num_threads: 4
+  extra_opts: ""
+  bootstrap_modules:
+    - "dependency-versions"
+    - "container-dependency-versions"
+    - "parent"
+  full_bootstrap_modules:
+    - "jrt"
+    - "linguistics"
+    - "messagebus"
+
+cmake:
+  install_prefix: "/opt/vespa"
+  deps_path: "/opt/vespa-deps/bin"
+  unprivileged: false
+  valgrind_unit_tests: true
+  # Set to "address", "undefined", or "thread" to enable sanitizers.
+  # null means disabled.
+  sanitizer: null
+  use_ccache: true
+
+cpp:
+  # Number of threads for parallel C++ compilation
+  num_threads: 8
+
+rpm:
+  compression: "w10T4.zstdio"
+  suppress_debug_source: true
+  spec_makefile: ".copr/Makefile"
+
+container:
+  base_images:
+    alma8:
+      vespa_base: "el8"
+      system_test_base: "almalinux:8"
+    alma9:
+      vespa_base: "el9"
+      system_test_base: "almalinux:9"
+  preview_registry: "ghcr.io/vespa-engine"
+  systemtest_registry: "docker.io/vespaengine"
+  docker_image_repo: "https://github.com/vespa-engine/docker-image"
+  system_test_repo: "https://github.com/vespa-engine/system-test"
+
+signing:
+  oidc_provider: "buildkite-agent"
+  artifact_extensions:
+    - ".tar"
+    - ".rpm"
+
+factory:
+  api_url: "https://api.factory.vespa.ai/factory/v1"
+  identity_path: "/workspace/identity"
+  zts_url: "https://zts.athenz.vespa-cloud.com:4443/zts/v1/oauth2/token"
